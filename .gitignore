@@ -1,0 +1,6 @@
+﻿target/
+flows.csv
+report.json
+.vscode/
+*.class
+*.log
