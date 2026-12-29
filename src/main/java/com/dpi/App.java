@@ -1,6 +1,7 @@
 package com.dpi;
 
 import com.dpi.capture.PcapCaptureSource;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -9,12 +10,16 @@ import java.util.Map;
 public class App {
     public static void main(String[] args) throws Exception {
         if (args.length == 0) {
-            System.out.println("Usage: mvn exec:java \"-Dexec.args=<path-to-pcap> [rules-file]\"");
-            return;
+            System.err.println("Usage: java -jar java-dpi-engine-1.0-SNAPSHOT-all.jar <path-to-pcap> [rules-file] [output-dir]");
+            System.exit(1);
         }
 
         String pcapPath = args[0];
         String rulesPath = args.length > 1 ? args[1] : "rules.txt";
+        Path outputDir = (args.length > 2 ? Path.of(args[2]) : Path.of("."))
+            .toAbsolutePath()
+            .normalize();
+        Files.createDirectories(outputDir);
 
         FlowTracker tracker = new FlowTracker(10_000, 60_000);
         RuleReloader reloader = new RuleReloader(Path.of(rulesPath));
@@ -49,8 +54,10 @@ public class App {
                 s.getPacketCount(), s.getByteCount());
         }
 
-        ReportExporter.exportFlowsCsv(Path.of("flows.csv"), tracker.snapshot());
-        ReportExporter.exportJson(Path.of("report.json"), totalPackets, tracker, alerts);
-        System.out.println("Exported flows.csv and report.json");
+        Path flowsPath = outputDir.resolve("flows.csv");
+        Path reportPath = outputDir.resolve("report.json");
+        ReportExporter.exportFlowsCsv(flowsPath, tracker.snapshot());
+        ReportExporter.exportJson(reportPath, totalPackets, tracker, alerts);
+        System.out.println("Exported " + flowsPath + " and " + reportPath);
     }
 }
