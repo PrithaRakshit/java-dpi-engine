@@ -4,3 +4,6 @@ report.json
 .vscode/
 *.class
 *.log
+server/node_modules/
+server/.env
+server/tmp/
